@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Size Calculator v6.2 (Mobile + PDF Edition)</title>
+  <meta name="description" content="Mobile-first solar sizing, 4-quote installer comparison, 25-year ROI projection, vetting checklist and full PDF report. Estimates only." />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .navy-header {
+      background: linear-gradient(135deg, #0f263d 0%, #163757 100%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
+
+  <header class="navy-header text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30">
+          MOBILE + PDF EDITION • v6.2
+        </span>
+        <span class="text-xs text-slate-300">Rates verified: Dec 2026</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mt-2">
+        SOLAR SIZE CALCULATOR &amp; REPORT (v6.2)
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300 mt-1">
+        Mobile-first solar sizing, 4-quote installer comparison, 25-year ROI projection, vetting checklist &amp; full PDF report.
+      </p>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="downloadFullPDF()" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 active:bg-teal-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>Download Full PDF Report (3 Pages)</span>
+        </button>
+        <button type="button" onclick="toggleReportPreview()" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <span id="previewBtnLabel">Preview Full Report</span>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2">Your inputs are saved automatically on this device. Use Clear Saved Data to reset.</p>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 mt-5 space-y-5">
+
+    <section id="reportPreviewBox" class="hidden bg-white rounded-2xl shadow-md border border-teal-200 p-4 sm:p-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <div>
+          <h2 class="text-base font-extrabold text-[#0f263d]">FULL PDF REPORT PREVIEW (PAGES 1-3)</h2>
+          <p class="text-xs text-slate-500">Exact summary included when you tap "Download Full PDF Report"</p>
+        </div>
+        <button type="button" onclick="toggleReportPreview()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
+      </div>
+      <div id="reportPreviewContent" class="space-y-4 text-xs sm:text-sm text-slate-700"></div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-extrabold text-[#0f263d] uppercase tracking-wide">1. Your Home &amp; Quote Inputs</h2>
+        <div class="flex gap-2">
+          <button type="button" onclick="clearSavedData()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer">Clear Saved</button>
+          <button type="button" onclick="resetDefaults()" class="text-xs font-semibold text-teal-700 hover:text-teal-900 underline cursor-pointer">Reset Defaults</button>
+        </div>
+      </div>
+
+      <div class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <label for="statePreset" class="block text-xs font-bold text-slate-700 mb-1">Quick US State / Peak Sun Hour Preset (Optional)</label>
+        <select id="statePreset" onchange="applyStatePreset()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="">-- Select State / Region Preset --</option>
+          <option value="5.8|AZ">Arizona (5.8 hrs/day • Net Billing ~4.6-5.5c)</option>
+          <option value="5.8|NV">Nevada (5.8 hrs/day • Net Billing ~4-7c / 75%)</option>
+          <option value="5.3|CA">California (5.3 hrs/day • NEM 3.0 ~4-8c)</option>
+          <option value="5.5|HI">Hawaii (5.5 hrs/day • Smart Export / CGS ~10-12c)</option>
+          <option value="5.3|TX">Texas (5.3 hrs/day • No Statewide Rule / REP Plan)</option>
+          <option value="5.0|FL">Florida (5.0 hrs/day • 1:1 Full Retail)</option>
+          <option value="5.2|CO">Colorado (5.2 hrs/day • 1:1 Full Retail)</option>
+          <option value="4.5|IL">Illinois (4.5 hrs/day • Supply-Only ~6-8c)</option>
+          <option value="4.3|NY">New York (4.3 hrs/day • 1:1 Residential / VDER)</option>
+          <option value="4.5|NJ">New Jersey (4.5 hrs/day • 1:1 Full Retail)</option>
+          <option value="4.8|AL">Alabama (4.8 hrs/day • ~3-4c + $5.41/kW fee)</option>
+          <option value="4.6|TN">Tennessee / TVA (4.6 hrs/day • ~2-3c)</option>
+        </select>
+        <div id="statePolicyBanner" class="mt-2 hidden text-xs rounded-lg px-3 py-2 font-medium"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label for="usageKwh" class="block text-xs font-semibold text-slate-700 mb-1">Monthly Electricity Usage (kWh / mo)</label>
+          <input id="usageKwh" type="number" step="10" min="50" value="900" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="monthlyBill" class="block text-xs font-semibold text-slate-700 mb-1">Monthly Electricity Bill ($ / mo)</label>
+          <input id="monthlyBill" type="number" step="5" min="10" value="150" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="sunHours" class="block text-xs font-semibold text-slate-700 mb-1">Peak Sun Hours in Area (hrs / day)</label>
+          <input id="sunHours" type="number" step="0.1" min="1" max="10" value="5.0" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="costPerWatt" class="block text-xs font-semibold text-slate-700 mb-1">YOUR Cost per Watt ($ / Watt)</label>
+          <input id="costPerWatt" type="number" step="0.05" min="0.5" max="12" value="3.00" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+          <p class="text-[11px] text-slate-500 mt-1">2026 cash benchmark: $2.57-$3.00/W; loans ~$4.50/W.</p>
+        </div>
+        <div>
+          <label for="panelWatt" class="block text-xs font-semibold text-slate-700 mb-1">Panel Wattage You Want (Watts)</label>
+          <input id="panelWatt" type="number" step="10" min="150" max="800" value="400" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="systemLoss" class="block text-xs font-semibold text-slate-700 mb-1">System Losses (%, typical 15%)</label>
+          <input id="systemLoss" type="number" step="1" min="0" max="50" value="15" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="rateInflation" class="block text-xs font-semibold text-slate-700 mb-1">Electricity Rate Increase / Yr (%, typical 3%)</label>
+          <input id="rateInflation" type="number" step="0.5" min="0" max="15" value="3.0" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="inverterCost" class="block text-xs font-semibold text-slate-700 mb-1">Inverter Replacement Cost - Year 12 ($)</label>
+          <input id="inverterCost" type="number" step="100" min="0" max="20000" value="2000" oninput="recalculate()" class="w-full rounded-xl border-2 border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:border-teal-600" />
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div>
+          <span class="text-slate-500">Implied electricity rate:</span>
+          <span id="impliedRateDisplay" class="font-bold text-slate-900 tabular-nums ml-1">$0.167 / kWh</span>
+        </div>
+        <div id="consistencyBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">OK - implied rate within $0.10-$0.50/kWh</div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <h2 class="text-base font-extrabold text-[#0f263d] uppercase tracking-wide mb-3">2. Your Solar System Results</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">Panels Needed</div><div id="resPanels" class="text-xl font-extrabold text-[#0f263d] tabular-nums mt-0.5">18</div><div class="text-[11px] text-slate-500">Whole panels</div></div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">System Size</div><div id="resSizeKw" class="text-xl font-extrabold text-[#0f263d] tabular-nums mt-0.5">7.20 kW</div><div class="text-[11px] text-slate-500">DC installed</div></div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">Est. Cost (Quote)</div><div id="resEstCost" class="text-xl font-extrabold text-[#0f263d] tabular-nums mt-0.5">$21,600</div><div class="text-[11px] text-slate-500">Before incentives</div></div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500 uppercase">Est. Roof Space</div><div id="resRoof" class="text-xl font-extrabold text-[#0f263d] tabular-nums mt-0.5">360 sq ft</div><div class="text-[11px] text-slate-500">~20 sq ft / panel</div></div>
+        <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200"><div class="text-[11px] font-semibold text-teal-800 uppercase">Payback Period</div><div id="resPayback" class="text-xl font-extrabold text-teal-900 tabular-nums mt-0.5">10.63 yrs</div><div id="resBreakEvenLabel" class="text-[11px] text-teal-700 font-medium">Year 11 break-even</div></div>
+        <div class="p-3.5 rounded-xl bg-[#0f263d] text-white col-span-2 sm:col-span-1"><div class="text-[11px] font-semibold text-teal-300 uppercase">25-Yr Net Profit</div><div id="resNetProfit" class="text-xl font-extrabold text-amber-300 tabular-nums mt-0.5">$37,765</div><div id="resGrossSavings" class="text-[11px] text-slate-300 tabular-nums">Gross savings: $61,365</div></div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <h2 class="text-base font-extrabold text-[#0f263d] uppercase tracking-wide mb-1">3. Compare Up to 4 Installer Quotes</h2>
+      <p class="text-xs text-slate-500 mb-3">Edit names, $/W, panel wattage, or warranty years to spot overpriced quotes instantly.</p>
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-[#0f263d] text-white">
+              <th class="py-2.5 px-2.5 font-semibold">Metric</th>
+              <th class="py-2.5 px-2 font-semibold"><input id="q1Name" type="text" value="SolarPro Co." oninput="recalculate()" maxlength="60" class="w-24 bg-white/15 text-white rounded px-1.5 py-1 text-xs font-bold focus:outline-none focus:bg-white focus:text-slate-900" /></th>
+              <th class="py-2.5 px-2 font-semibold"><input id="q2Name" type="text" value="SunMax Energy" oninput="recalculate()" maxlength="60" class="w-24 bg-white/15 text-white rounded px-1.5 py-1 text-xs font-bold focus:outline-none focus:bg-white focus:text-slate-900" /></th>
+              <th class="py-2.5 px-2 font-semibold"><input id="q3Name" type="text" value="BrightRoof LLC" oninput="recalculate()" maxlength="60" class="w-24 bg-white/15 text-white rounded px-1.5 py-1 text-xs font-bold focus:outline-none focus:bg-white focus:text-slate-900" /></th>
+              <th class="py-2.5 px-2 font-semibold"><input id="q4Name" type="text" value="EcoVolt Solar" oninput="recalculate()" maxlength="60" class="w-24 bg-white/15 text-white rounded px-1.5 py-1 text-xs font-bold focus:outline-none focus:bg-white focus:text-slate-900" /></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 tabular-nums">
+            <tr class="bg-amber-50/40"><td class="py-2 px-2.5 font-semibold text-slate-700">Cost / Watt ($/W)</td><td class="py-1.5 px-2"><input id="q1Cpw" type="number" step="0.05" value="3.00" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-bold bg-white" /></td><td class="py-1.5 px-2"><input id="q2Cpw" type="number" step="0.05" value="2.85" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-bold bg-white" /></td><td class="py-1.5 px-2"><input id="q3Cpw" type="number" step="0.05" value="2.30" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-bold bg-white" /></td><td class="py-1.5 px-2"><input id="q4Cpw" type="number" step="0.05" value="3.15" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-bold bg-white" /></td></tr>
+            <tr class="bg-amber-50/40"><td class="py-2 px-2.5 font-semibold text-slate-700">Panel Watt (W)</td><td class="py-1.5 px-2"><input id="q1Watt" type="number" step="10" value="400" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q2Watt" type="number" step="10" value="400" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q3Watt" type="number" step="10" value="420" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q4Watt" type="number" step="10" value="380" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td></tr>
+            <tr class="bg-amber-50/40"><td class="py-2 px-2.5 font-semibold text-slate-700">Warranty (Yrs)</td><td class="py-1.5 px-2"><input id="q1Warr" type="number" step="1" value="25" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q2Warr" type="number" step="1" value="25" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q3Warr" type="number" step="1" value="20" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td><td class="py-1.5 px-2"><input id="q4Warr" type="number" step="1" value="25" oninput="recalculate()" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-semibold bg-white" /></td></tr>
+            <tr><td class="py-2 px-2.5 text-slate-600 font-medium">Panels Needed</td><td id="q1Panels" class="py-2 px-2 font-semibold">18</td><td id="q2Panels" class="py-2 px-2 font-semibold">18</td><td id="q3Panels" class="py-2 px-2 font-semibold">17</td><td id="q4Panels" class="py-2 px-2 font-semibold">19</td></tr>
+            <tr><td class="py-2 px-2.5 text-slate-600 font-medium">Installed Size</td><td id="q1Size" class="py-2 px-2 font-semibold">7.20 kW</td><td id="q2Size" class="py-2 px-2 font-semibold">7.20 kW</td><td id="q3Size" class="py-2 px-2 font-semibold">7.14 kW</td><td id="q4Size" class="py-2 px-2 font-semibold">7.22 kW</td></tr>
+            <tr><td class="py-2 px-2.5 text-slate-700 font-bold">Est. Total Cost</td><td id="q1Cost" class="py-2 px-2 font-bold text-slate-900">$21,600</td><td id="q2Cost" class="py-2 px-2 font-bold text-slate-900">$20,520</td><td id="q3Cost" class="py-2 px-2 font-bold text-slate-900">$16,422</td><td id="q4Cost" class="py-2 px-2 font-bold text-slate-900">$22,743</td></tr>
+            <tr><td class="py-2 px-2.5 text-slate-600 font-medium">Extra vs. Cheapest</td><td id="q1Extra" class="py-2 px-2 font-semibold">$5,178</td><td id="q2Extra" class="py-2 px-2 font-semibold">$4,098</td><td id="q3Extra" class="py-2 px-2 font-semibold">$0</td><td id="q4Extra" class="py-2 px-2 font-semibold">$6,321</td></tr>
+            <tr><td class="py-2 px-2.5 text-slate-700 font-bold">25-Yr Net Profit</td><td id="q1Profit" class="py-2 px-2 font-bold text-teal-800">$37,765</td><td id="q2Profit" class="py-2 px-2 font-bold text-teal-800">$38,845</td><td id="q3Profit" class="py-2 px-2 font-bold text-teal-800">$42,943</td><td id="q4Profit" class="py-2 px-2 font-bold text-teal-800">$36,622</td></tr>
+            <tr class="bg-slate-50"><td class="py-2.5 px-2.5 font-bold text-slate-800">Verdict</td><td id="q1Verdict" class="py-2.5 px-2 font-extrabold">OVERCHARGING</td><td id="q2Verdict" class="py-2.5 px-2 font-extrabold">CHECK WHY</td><td id="q3Verdict" class="py-2.5 px-2 font-extrabold">BEST PRICE</td><td id="q4Verdict" class="py-2.5 px-2 font-extrabold">OVERCHARGING</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <h2 class="text-base font-extrabold text-[#0f263d] uppercase tracking-wide mb-1">4. 25-Year Cash Flow &amp; Payback Projection</h2>
+      <p class="text-xs text-slate-500 mb-3">Includes annual rate inflation, 0.5%/yr panel degradation, and Year 12 inverter replacement.</p>
+      <div class="overflow-x-auto max-h-80 rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-xs tabular-nums">
+          <thead class="sticky top-0 bg-[#0f263d] text-white z-10"><tr><th class="py-2 px-2.5">Yr</th><th class="py-2 px-2.5">Annual Savings</th><th class="py-2 px-2.5">Cumulative Savings</th><th class="py-2 px-2.5">Net Cash Flow</th><th class="py-2 px-2.5">Status</th></tr></thead>
+          <tbody id="projectionBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div><h2 class="text-base font-extrabold text-[#0f263d] uppercase tracking-wide">5. 10-Point Installer Vetting Checklist</h2><p class="text-xs text-slate-500">Ask every installer before signing a contract.</p></div>
+        <span id="checklistScoreBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 tabular-nums">0 / 10 Verified</span>
+      </div>
+      <div id="checklistContainer" class="space-y-2.5"></div>
+    </section>
+
+    <section class="bg-amber-50/90 rounded-2xl border border-amber-300 p-4 sm:p-5 text-xs text-slate-800 space-y-2.5 leading-relaxed">
+      <h2 class="text-sm font-extrabold text-[#0f263d] uppercase tracking-wide">IMPORTANT: US Net Metering &amp; Export Rate Advisory</h2>
+      <p><strong>IMPORTANT:</strong> Savings assume 1-to-1 net metering / full bill offset. This still applies in ~20 states (e.g., Florida, New Jersey, Colorado, New York).</p>
+      <p>In net-billing states, exports earn much less: California (NEM 3.0) ~4-8c, Arizona ~5.5c, Hawaii ~10-12c, Nevada ~4-7c, Utah ~4-5c, Illinois (supply-only) ~6-8c, Idaho ~4.3c. In these states, actual savings may be 15-30% lower unless you self-consume most power or add a battery.</p>
+      <p>Texas has no statewide rule - check your retail buyback plan. Alabama / Tennessee pay avoided-cost only (~2-4c). Always verify your utility's export rate before signing.</p>
+      <p class="text-slate-600">PVWatts note: Regional sun-hour figures are estimates only. For a ZIP-code-specific estimate, visit https://pvwatts.nrel.gov.</p>
+      <div class="pt-2 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-600"><span>Rates verified: Dec 2026</span><span>Solar Size Calculator v6.2 (Mobile + PDF Edition)</span></div>
+    </section>
+
+    <button type="button" onclick="downloadFullPDF()" class="w-full py-3.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 active:bg-teal-700 text-white font-bold text-sm shadow-lg transition cursor-pointer">Download Full PDF Report (3 Pages)</button>
+  </main>
+
+  <script>
+    const CHECKLIST_QUESTIONS = [
+      "Is this the cash price per Watt ($/W) before incentives/rebates?",
+      "Are permits, grid interconnection, and inspection fees included?",
+      "Are there any hidden dealer fees for financing?",
+      "What exact brand & model of panels and inverter are quoted?",
+      "Do you provide a 25-year panel performance & product warranty?",
+      "How long is the workmanship & roof penetration warranty (aim 10+ yrs)?",
+      "Are you licensed, bonded, insured, and using in-house installers?",
+      "Did you inspect my roof condition and shading in person?",
+      "What is the realistic timeline from contract to Permission to Operate?",
+      "Is free app-based production monitoring included?"
+    ];
+
+    const STORAGE_KEY = "solarCalcV62";
+    const SAVE_FIELDS = ["usageKwh","monthlyBill","sunHours","costPerWatt","panelWatt","systemLoss","rateInflation","inverterCost","statePreset","q1Name","q1Cpw","q1Watt","q1Warr","q2Name","q2Cpw","q2Watt","q2Warr","q3Name","q3Cpw","q3Watt","q3Warr","q4Name","q4Cpw","q4Watt","q4Warr"];
+
+    let stateModel = { panels: 18, sizeKw: 7.2, estCost: 21600, roofSqft: 360, paybackYears: 10.63, grossSavings25: 61365, netProfit25: 37765, impliedRate: 0.167, rows: [], quotes: [] };
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+      });
+    }
+    function fmtMoney(num) {
+      const n = Number.isFinite(num) ? num : 0;
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.abs(Math.round(n)).toLocaleString("en-US");
+    }
+    function saveToStorage() {
+      try {
+        const data = {};
+        SAVE_FIELDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) data[id] = el.value;
+        });
+        for (let i = 0; i < CHECKLIST_QUESTIONS.length; i++) {
+          const el = document.getElementById("chk_" + i);
+          if (el) data["chk_" + i] = el.value;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) { /* storage unavailable, ignore */ }
+    }
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        SAVE_FIELDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el && data[id] !== undefined && data[id] !== "") el.value = data[id];
+        });
+        return data;
+      } catch (e) { return false; }
+    }
+    function clearSavedData() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      resetDefaults();
+    }
+    function initChecklist(saved) {
+      const container = document.getElementById("checklistContainer");
+      container.innerHTML = "";
+      CHECKLIST_QUESTIONS.forEach(function(q, idx) {
+        const row = document.createElement("div");
+        row.className = "flex items-start sm:items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200";
+        const label = document.createElement("div");
+        label.className = "flex items-start gap-2.5 text-xs text-slate-800";
+        label.innerHTML = '<span class="font-extrabold text-[#0f263d] tabular-nums mt-0.5">' + (idx + 1) + '.</span><span></span>';
+        label.querySelector("span:last-child").textContent = q;
+        const sel = document.createElement("select");
+        sel.id = "chk_" + idx;
+        sel.className = "shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-teal-500";
+        ["Pending","Yes","No"].forEach(function(v) {
+          const opt = document.createElement("option");
+          opt.value = v; opt.textContent = v;
+          if (saved && saved["chk_" + idx] === v) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener("change", updateChecklistScore);
+        row.appendChild(label);
+        row.appendChild(sel);
+        container.appendChild(row);
+      });
+      updateChecklistScore();
+    }
+    function updateChecklistScore() {
+      let verified = 0;
+      for (let i = 0; i < CHECKLIST_QUESTIONS.length; i++) {
+        const el = document.getElementById("chk_" + i);
+        if (!el) continue;
+        const val = el.value;
+        if (val === "Yes") { verified++; el.className = "shrink-0 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-teal-500"; }
+        else if (val === "No") { el.className = "shrink-0 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-900 focus:outline-none focus:ring-2 focus:ring-teal-500"; }
+        else { el.className = "shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-teal-500"; }
+      }
+      document.getElementById("checklistScoreBadge").textContent = verified + " / 10 Verified";
+      saveToStorage();
+      if (!document.getElementById("reportPreviewBox").classList.contains("hidden")) renderReportPreview();
+    }
+    function applyStatePreset() {
+      const val = document.getElementById("statePreset").value;
+      const banner = document.getElementById("statePolicyBanner");
+      if (!val) { banner.classList.add("hidden"); return; }
+      const parts = val.split("|");
+      document.getElementById("sunHours").value = parts[0];
+      const code = parts[1];
+      banner.classList.remove("hidden");
+      const notes = {
+        CA: ["bg-rose-50 text-rose-900 border border-rose-200", "California (NEM 3.0): Exports earn ~4-8c vs ~32-40c retail. Actual savings may be 15-30% lower without battery/self-consumption."],
+        AZ: ["bg-rose-50 text-rose-900 border border-rose-200", "Arizona (RCP): Exports earn ~4.6-5.5c vs ~13-15c retail. Savings may be 15-30% lower unless you self-consume or add storage."],
+        HI: ["bg-rose-50 text-rose-900 border border-rose-200", "Hawaii: Export credits (~10-12c) are below ~38-47c retail rates. Check utility export rules."],
+        NV: ["bg-rose-50 text-rose-900 border border-rose-200", "Nevada: Net billing export credits (~4-7c / ~75% retail) are lower than full 1:1 offset."],
+        IL: ["bg-amber-50 text-amber-900 border border-amber-200", "Illinois: Supply-only export credit (~6-8c) since Jan 2025; delivery charges are not offset 1:1."],
+        TX: ["bg-amber-50 text-amber-900 border border-amber-200", "Texas: No statewide net metering rule - verify your retail electricity provider's buyback rate (0-10c)."],
+        AL: ["bg-rose-50 text-rose-900 border border-rose-200", "Alabama Power: ~3-4c export credit plus a $5.41/kW monthly solar fee."],
+        TN: ["bg-rose-50 text-rose-900 border border-rose-200", "Tennessee (TVA): Low avoided-cost export rate (~2-3c). Verify tariff before signing."],
+        FL: ["bg-emerald-50 text-emerald-900 border border-emerald-200", "Florida: 1-to-1 retail net metering applies directly to this calculator's savings model."],
+        CO: ["bg-emerald-50 text-emerald-900 border border-emerald-200", "Colorado: 1-to-1 retail net metering applies across major utilities."],
+        NY: ["bg-emerald-50 text-emerald-900 border border-emerald-200", "New York: Most small residential systems use 1:1 net metering (VDER applies to larger/specific tariffs)."],
+        NJ: ["bg-emerald-50 text-emerald-900 border border-emerald-200", "New Jersey: 1-to-1 net metering applies directly to this calculator's savings model."]
+      };
+      const entry = notes[code] || ["bg-slate-100 text-slate-800", ""];
+      banner.className = "mt-2 text-xs rounded-lg px-3 py-2 font-medium " + entry[0];
+      banner.textContent = entry[1];
+      recalculate();
+    }
+    function resetDefaults() {
+      document.getElementById("usageKwh").value = 900;
+      document.getElementById("monthlyBill").value = 150;
+      document.getElementById("sunHours").value = 5.0;
+      document.getElementById("costPerWatt").value = 3.00;
+      document.getElementById("panelWatt").value = 400;
+      document.getElementById("systemLoss").value = 15;
+      document.getElementById("rateInflation").value = 3.0;
+      document.getElementById("inverterCost").value = 2000;
+      document.getElementById("statePreset").value = "";
+      document.getElementById("statePolicyBanner").classList.add("hidden");
+      document.getElementById("q1Name").value = "SolarPro Co."; document.getElementById("q1Cpw").value = 3.00; document.getElementById("q1Watt").value = 400; document.getElementById("q1Warr").value = 25;
+      document.getElementById("q2Name").value = "SunMax Energy"; document.getElementById("q2Cpw").value = 2.85; document.getElementById("q2Watt").value = 400; document.getElementById("q2Warr").value = 25;
+      document.getElementById("q3Name").value = "BrightRoof LLC"; document.getElementById("q3Cpw").value = 2.30; document.getElementById("q3Watt").value = 420; document.getElementById("q3Warr").value = 20;
+      document.getElementById("q4Name").value = "EcoVolt Solar"; document.getElementById("q4Cpw").value = 3.15; document.getElementById("q4Watt").value = 380; document.getElementById("q4Warr").value = 25;
+      for (let i = 0; i < CHECKLIST_QUESTIONS.length; i++) { document.getElementById("chk_" + i).value = "Pending"; }
+      updateChecklistScore(); recalculate();
+    }
+    function recalculate() {
+      const usage = Math.max(1, parseFloat(document.getElementById("usageKwh").value) || 0);
+      const bill = Math.max(0, parseFloat(document.getElementById("monthlyBill").value) || 0);
+      const sun = Math.max(0.5, parseFloat(document.getElementById("sunHours").value) || 5);
+      const cpw = Math.max(0.1, parseFloat(document.getElementById("costPerWatt").value) || 3);
+      const watt = Math.max(50, parseFloat(document.getElementById("panelWatt").value) || 400);
+      const loss = Math.min(0.9, Math.max(0, (parseFloat(document.getElementById("systemLoss").value) || 0) / 100));
+      const rateInc = Math.max(0, (parseFloat(document.getElementById("rateInflation").value) || 0) / 100);
+      const invCost = Math.max(0, parseFloat(document.getElementById("inverterCost").value) || 0);
+      const impliedRate = usage > 0 ? bill / usage : 0;
+      document.getElementById("impliedRateDisplay").textContent = "$" + impliedRate.toFixed(3) + " / kWh";
+      const badge = document.getElementById("consistencyBadge");
+      if (impliedRate < 0.10 || impliedRate > 0.50) {
+        badge.className = "px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-semibold border border-rose-200";
+        badge.textContent = "WARNING: Check bill & usage - implied rate outside $0.10-$0.50/kWh";
+      } else {
+        badge.className = "px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200";
+        badge.textContent = "OK - implied rate within $0.10-$0.50/kWh";
+      }
+      const panels = Math.ceil(((usage / 30) / (sun * (1 - loss)) * 1000) / watt);
+      const sizeKw = (panels * watt) / 1000;
+      const estCost = sizeKw * 1000 * cpw;
+      const roofSqft = panels * 20;
+      const rows = [];
+      let cumSavings = 0;
+      let cumNet = -estCost;
+      rows.push({ year: 0, annualSavings: 0, cumSavings: 0, cumNet: cumNet, status: "Initial Cost", inv: 0, annualNet: 0 });
+      for (let yr = 1; yr <= 25; yr++) {
+        const rateFactor = Math.pow(1 + rateInc, yr - 1);
+        const degFactor = Math.pow(1 - 0.005, yr - 1);
+        const annualSavings = (bill * 12) * rateFactor * degFactor;
+        const inv = yr === 12 ? invCost : 0;
+        const annualNet = annualSavings - inv;
+        const prevNet = cumNet;
+        cumSavings += annualSavings;
+        cumNet += annualNet;
+        let status = "Payback Period";
+        if (cumNet >= 0 && prevNet < 0) status = "BREAK-EVEN (Paid Off!)";
+        else if (cumNet >= 0) status = "Pure Profit";
+        rows.push({ year: yr, annualSavings: annualSavings, cumSavings: cumSavings, cumNet: cumNet, status: status, inv: inv, annualNet: annualNet });
+      }
+      const negCount = rows.slice(1).filter(function(r) { return r.cumNet < 0; }).length;
+      let paybackText = "> 25 years";
+      let breakEvenLabel = "Beyond Year 25";
+      if (negCount < 25) {
+        const prevNet = rows[negCount].cumNet;
+        const nextAnnualNet = rows[negCount + 1] ? rows[negCount + 1].annualNet : 0;
+        if (nextAnnualNet > 0) {
+          const exactPayback = negCount + (-prevNet / nextAnnualNet);
+          paybackText = exactPayback.toFixed(2) + " yrs";
+          breakEvenLabel = "Year " + Math.ceil(exactPayback) + " break-even";
+        } else {
+          paybackText = "> 25 years";
+          breakEvenLabel = "Beyond Year 25";
+        }
+      }
+      const grossSavings25 = rows[25].cumSavings;
+      const netProfit25 = grossSavings25 - estCost - invCost;
+      document.getElementById("resPanels").textContent = panels;
+      document.getElementById("resSizeKw").textContent = sizeKw.toFixed(2) + " kW";
+      document.getElementById("resEstCost").textContent = fmtMoney(estCost);
+      document.getElementById("resRoof").textContent = roofSqft.toLocaleString("en-US") + " sq ft";
+      document.getElementById("resPayback").textContent = paybackText;
+      document.getElementById("resBreakEvenLabel").textContent = breakEvenLabel;
+      document.getElementById("resNetProfit").textContent = fmtMoney(netProfit25);
+      document.getElementById("resGrossSavings").textContent = "Gross savings: " + fmtMoney(grossSavings25);
+      const tbody = document.getElementById("projectionBody");
+      tbody.innerHTML = rows.map(function(r) {
+        const netColor = r.cumNet < 0 ? "text-rose-700 font-semibold" : "text-teal-800 font-bold";
+        const statusCls = r.status.includes("BREAK-EVEN") ? "bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded" : r.status === "Pure Profit" ? "text-teal-700 font-semibold" : "text-slate-600";
+        return "<tr><td class='py-1.5 px-2.5 font-semibold text-slate-800'>" + r.year + "</td><td class='py-1.5 px-2.5 text-slate-700'>" + esc(fmtMoney(r.annualSavings)) + "</td><td class='py-1.5 px-2.5 text-slate-700'>" + esc(fmtMoney(r.cumSavings)) + "</td><td class='py-1.5 px-2.5 " + netColor + "'>" + esc(fmtMoney(r.cumNet)) + "</td><td class='py-1.5 px-2.5'><span class='" + statusCls + "'>" + esc(r.status) + "</span></td></tr>";
+      }).join("");
+      const rawQuotes = [1,2,3,4].map(function(idx) {
+        const name = (document.getElementById("q" + idx + "Name").value.trim() || ("Quote " + idx)).slice(0, 60);
+        const qCpw = Math.max(0.1, parseFloat(document.getElementById("q" + idx + "Cpw").value) || 0);
+        const qWatt = Math.max(50, parseFloat(document.getElementById("q" + idx + "Watt").value) || 400);
+        const qWarr = Math.max(0, parseInt(document.getElementById("q" + idx + "Warr").value, 10) || 0);
+        const qPanels = Math.ceil(((usage / 30) / (sun * (1 - loss)) * 1000) / qWatt);
+        const qSize = (qPanels * qWatt) / 1000;
+        const qCost = qSize * 1000 * qCpw;
+        return { idx: idx, name: name, qCpw: qCpw, qWatt: qWatt, qWarr: qWarr, qPanels: qPanels, qSize: qSize, qCost: qCost };
+      });
+      const minCost = Math.min.apply(null, rawQuotes.map(function(q) { return q.qCost; }));
+      const quotes = rawQuotes.map(function(q) {
+        const extra = q.qCost - minCost;
+        const qProfit = netProfit25 + (estCost - q.qCost);
+        let verdict = "FAIR QUOTE";
+        let vClass = "text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded";
+        if (q.qCost === minCost) { verdict = "BEST PRICE"; vClass = "text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded"; }
+        else if (extra > 5000) { verdict = "OVERCHARGING"; vClass = "text-rose-800 bg-rose-100 border border-rose-300 px-1.5 py-0.5 rounded"; }
+        else if (extra > 2500) { verdict = "CHECK WHY"; vClass = "text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded"; }
+        document.getElementById("q" + q.idx + "Panels").textContent = q.qPanels;
+        document.getElementById("q" + q.idx + "Size").textContent = q.qSize.toFixed(2) + " kW";
+        document.getElementById("q" + q.idx + "Cost").textContent = fmtMoney(q.qCost);
+        document.getElementById("q" + q.idx + "Extra").textContent = fmtMoney(extra);
+        document.getElementById("q" + q.idx + "Profit").textContent = fmtMoney(qProfit);
+        const vCell = document.getElementById("q" + q.idx + "Verdict");
+        vCell.innerHTML = '<span class="' + vClass + '">' + esc(verdict) + '</span>';
+        return { idx: q.idx, name: q.name, qCpw: q.qCpw, qWatt: q.qWatt, qWarr: q.qWarr, qPanels: q.qPanels, qSize: q.qSize, qCost: q.qCost, extra: extra, qProfit: qProfit, verdict: verdict };
+      });
+      stateModel = { usage: usage, bill: bill, sun: sun, cpw: cpw, watt: watt, loss: loss, rateInc: rateInc, invCost: invCost, panels: panels, sizeKw: sizeKw, estCost: estCost, roofSqft: roofSqft, paybackText: paybackText, breakEvenLabel: breakEvenLabel, grossSavings25: grossSavings25, netProfit25: netProfit25, impliedRate: impliedRate, rows: rows, quotes: quotes };
+      saveToStorage();
+      if (!document.getElementById("reportPreviewBox").classList.contains("hidden")) renderReportPreview();
+    }
+    function getChecklistAnswers() {
+      return CHECKLIST_QUESTIONS.map(function(q, idx) {
+        return { num: idx + 1, question: q, status: (document.getElementById("chk_" + idx) ? document.getElementById("chk_" + idx).value : "Pending") };
+      });
+    }
+    function toggleReportPreview() {
+      const box = document.getElementById("reportPreviewBox");
+      const label = document.getElementById("previewBtnLabel");
+      const willShow = box.classList.contains("hidden");
+      if (willShow) { renderReportPreview(); box.classList.remove("hidden"); label.textContent = "Hide Report Preview"; }
+      else { box.classList.add("hidden"); label.textContent = "Preview Full Report"; }
+    }
+    function renderReportPreview() {
+      const m = stateModel;
+      const chk = getChecklistAnswers();
+      const verifiedCount = chk.filter(function(c) { return c.status === "Yes"; }).length;
+      const el = document.getElementById("reportPreviewContent");
+      el.innerHTML =
+        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-[#0f263d] mb-1">Page 1: System Sizing &amp; 4-Quote Comparison</div>' +
+        '<div>Usage: <strong>' + esc(m.usage) + ' kWh/mo</strong> | Bill: <strong>' + esc(fmtMoney(m.bill)) + '/mo</strong> | Sun: <strong>' + esc(m.sun) + ' hrs/day</strong> | Quote: <strong>$' + esc(m.cpw.toFixed(2)) + '/W</strong></div>' +
+        '<div>Result: <strong>' + esc(m.panels) + ' panels (' + esc(m.sizeKw.toFixed(2)) + ' kW)</strong> | Est. Cost: <strong>' + esc(fmtMoney(m.estCost)) + '</strong> | Payback: <strong>' + esc(m.paybackText) + '</strong> | 25-Yr Net Profit: <strong>' + esc(fmtMoney(m.netProfit25)) + '</strong></div>' +
+        '<div class="mt-1.5 text-slate-600">Quotes: ' + m.quotes.map(function(q) { return esc(q.name) + ' (' + esc(fmtMoney(q.qCost)) + ' - ' + esc(q.verdict) + ')'; }).join(' | ') + '</div></div>' +
+        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-[#0f263d] mb-1">Page 2: Full 25-Year Projection (Years 0-25)</div><div>Includes all 26 rows (Year 0 to Year 25 + 25-Yr Total) with <strong>' + esc(fmtMoney(m.grossSavings25)) + '</strong> gross savings and <strong>' + esc(fmtMoney(m.netProfit25)) + '</strong> net profit.</div></div>' +
+        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-bold text-[#0f263d] mb-1">Page 3: Checklist (' + verifiedCount + ' / 10 Verified) &amp; US Net Metering Advisory</div><div>All 10 vetting questions and full US state net-metering / net-billing advisory included (Rates verified: Dec 2026).</div></div>';
+    }
+    function drawCashFlowChartCanvas(rows) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1100; canvas.height = 380;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const padLeft = 95, padRight = 30, padTop = 36, padBottom = 46;
+      const plotW = canvas.width - padLeft - padRight;
+      const plotH = canvas.height - padTop - padBottom;
+      const vals = rows.map(function(r) { return r.cumNet; });
+      const minVal = Math.min(0, Math.min.apply(null, vals));
+      const maxVal = Math.max(0, Math.max.apply(null, vals));
+      const span = (maxVal - minVal) || 1;
+      const yFor = function(v) { return padTop + plotH - ((v - minVal) / span) * plotH; };
+      const xFor = function(i) { return padLeft + (i / (rows.length - 1)) * plotW; };
+      const zeroY = yFor(0);
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const gy = padTop + (g / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(padLeft, gy); ctx.lineTo(padLeft + plotW, gy); ctx.stroke();
+        const gVal = maxVal - (g / 4) * span;
+        ctx.fillStyle = "#475569"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText(fmtMoney(gVal), padLeft - 10, gy + 5);
+      }
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padLeft, zeroY); ctx.lineTo(padLeft + plotW, zeroY); ctx.stroke();
+      const barW = Math.max(10, (plotW / rows.length) * 0.58);
+      rows.forEach(function(r, idx) {
+        const cx = xFor(idx);
+        const yVal = yFor(r.cumNet);
+        ctx.fillStyle = r.cumNet < 0 ? "#dc2626" : "#0f766e";
+        if (r.cumNet < 0) ctx.fillRect(cx - barW / 2, zeroY, barW, Math.max(2, yVal - zeroY));
+        else ctx.fillRect(cx - barW / 2, yVal, barW, Math.max(2, zeroY - yVal));
+        if (idx % 5 === 0 || idx === 25) {
+          ctx.fillStyle = "#1e293b"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("Yr " + r.year, cx, canvas.height - 14);
+        }
+      });
+      ctx.strokeStyle = "#0f263d"; ctx.lineWidth = 3.5; ctx.beginPath();
+      rows.forEach(function(r, idx) {
+        const cx = xFor(idx); const cy = yFor(r.cumNet);
+        if (idx === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#0f263d"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("Cumulative Net Cash Flow (Red = Payback Period, Teal = Profit)", padLeft, 22);
+      return canvas.toDataURL("image/png");
+    }
+    function downloadFullPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("PDF library failed to load. Check your internet connection and try again.");
+        return;
+      }
+      const jsPDF = window.jspdf.jsPDF;
+      const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "letter" });
+      const m = stateModel;
+      const pageW = doc.internal.pageSize.getWidth();
+      doc.setFillColor(15, 38, 61); doc.rect(0, 0, pageW, 64, "F");
+      doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(15);
+      doc.text("SOLAR SIZE CALCULATOR & REPORT (v6.2)", 36, 28);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(203, 213, 225);
+      doc.text("Mobile + PDF Edition | Rates verified: Dec 2026 | Page 1 of 3", 36, 46);
+      const kpis = [["System Size", m.panels + " panels (" + m.sizeKw.toFixed(2) + " kW)"],["Est. System Cost", fmtMoney(m.estCost)],["Payback Period", m.paybackText + " (" + m.breakEvenLabel + ")"],["25-Yr Net Profit", fmtMoney(m.netProfit25)]];
+      let kx = 36; const kw = (pageW - 72 - 24) / 4;
+      kpis.forEach(function(k) {
+        doc.setFillColor(241, 245, 249); doc.roundedRect(kx, 76, kw, 46, 5, 5, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
+        doc.text(k[0].toUpperCase(), kx + 8, 91);
+        doc.setFontSize(10.5); doc.setTextColor(15, 38, 61);
+        doc.text(String(k[1]), kx + 8, 109);
+        kx += kw + 8;
+      });
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(15, 38, 61);
+      doc.text("1. Home Inputs & System Sizing Summary", 36, 140);
+      doc.autoTable({
+        startY: 147, margin: { left: 36, right: 36 }, theme: "grid",
+        styles: { fontSize: 8.5, cellPadding: 4, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [15, 118, 110], textColor: [255, 255, 255], fontStyle: "bold" },
+        head: [["Parameter", "Value", "Parameter", "Value"]],
+        body: [
+          ["Monthly Usage", m.usage + " kWh/mo", "Est. Roof Space", m.roofSqft.toLocaleString("en-US") + " sq ft"],
+          ["Monthly Bill", fmtMoney(m.bill) + "/mo", "Implied Rate", "$" + m.impliedRate.toFixed(3) + " / kWh"],
+          ["Peak Sun Hours", m.sun + " hrs/day", "25-Yr Gross Savings", fmtMoney(m.grossSavings25)],
+          ["Quote Cost / Watt", "$" + m.cpw.toFixed(2) + " / W", "Yr 12 Inverter Cost", fmtMoney(m.invCost)],
+          ["Panel / Losses", m.watt + "W / " + (m.loss * 100).toFixed(0) + "%", "Rate Inflation / Yr", (m.rateInc * 100).toFixed(1) + "%"]
+        ]
+      });
+      const afterSizingY = doc.lastAutoTable.finalY + 18;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(15, 38, 61);
+      doc.text("2. 4-Installer Quote Comparison", 36, afterSizingY);
+      doc.autoTable({
+        startY: afterSizingY + 7, margin: { left: 36, right: 36 }, theme: "grid",
+        styles: { fontSize: 8.5, cellPadding: 4.5, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [15, 38, 61], textColor: [255, 255, 255], fontStyle: "bold" },
+        head: [["Metric"].concat(m.quotes.map(function(q) { return q.name; }))],
+        body: [
+          ["Cost per Watt ($/W)"].concat(m.quotes.map(function(q) { return "$" + q.qCpw.toFixed(2); })),
+          ["Panel Wattage (W)"].concat(m.quotes.map(function(q) { return q.qWatt + "W"; })),
+          ["Warranty (Years)"].concat(m.quotes.map(function(q) { return q.qWarr + " yrs"; })),
+          ["Panels / Size (kW)"].concat(m.quotes.map(function(q) { return q.qPanels + " (" + q.qSize.toFixed(2) + " kW)"; })),
+          ["Est. Total Cost"].concat(m.quotes.map(function(q) { return fmtMoney(q.qCost); })),
+          ["Extra vs. Cheapest"].concat(m.quotes.map(function(q) { return fmtMoney(q.extra); })),
+          ["25-Yr Net Profit"].concat(m.quotes.map(function(q) { return fmtMoney(q.qProfit); })),
+          ["Verdict"].concat(m.quotes.map(function(q) { return q.verdict; }))
+        ]
+      });
+      doc.addPage();
+      doc.setFillColor(15, 38, 61); doc.rect(0, 0, pageW, 44, "F");
+      doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+      doc.text("3. 25-YEAR CASH FLOW & PAYBACK PROJECTION (YEARS 0-25)", 36, 27);
+      doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.text("Page 2 of 3", pageW - 82, 27);
+      const chartImg = drawCashFlowChartCanvas(m.rows);
+      doc.addImage(chartImg, "PNG", 36, 52, pageW - 72, 178);
+      const projBody = m.rows.map(function(r) { return [String(r.year), fmtMoney(r.annualSavings), fmtMoney(r.cumSavings), fmtMoney(r.cumNet), r.status]; });
+      projBody.push(["25-YR TOTAL", fmtMoney(m.grossSavings25), fmtMoney(m.grossSavings25), fmtMoney(m.netProfit25), m.netProfit25 >= 0 ? "Net Profit" : "Net Loss"]);
+      doc.autoTable({
+        startY: 236, margin: { left: 36, right: 36, bottom: 24 }, theme: "striped",
+        styles: { fontSize: 7.2, cellPadding: 2.1, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [15, 38, 61], textColor: [255, 255, 255], fontStyle: "bold", fontSize: 7.5 },
+        head: [["Year", "Annual Savings", "Cumulative Savings", "Cumulative Net Cash Flow", "Status"]],
+        body: projBody,
+        didParseCell: function(data) {
+          if (data.row.index === projBody.length - 1) { data.cell.styles.fontStyle = "bold"; data.cell.styles.fillColor = [226, 232, 240]; }
+        }
+      });
+      doc.addPage();
+      doc.setFillColor(15, 38, 61); doc.rect(0, 0, pageW, 44, "F");
+      doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+      doc.text("4. INSTALLER VETTING CHECKLIST & US NET METERING ADVISORY", 36, 27);
+      doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.text("Page 3 of 3", pageW - 82, 27);
+      const chkItems = getChecklistAnswers();
+      const verifiedCnt = chkItems.filter(function(c) { return c.status === "Yes"; }).length;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(15, 38, 61);
+      doc.text("10-Point Installer Vetting Checklist (" + verifiedCnt + " / 10 Verified)", 36, 64);
+      doc.autoTable({
+        startY: 70, margin: { left: 36, right: 36 }, theme: "grid",
+        styles: { fontSize: 8.2, cellPadding: 4, textColor: [30, 41, 59] },
+        headStyles: { fillColor: [15, 118, 110], textColor: [255, 255, 255], fontStyle: "bold" },
+        columnStyles: { 0: { cellWidth: 26, halign: "center" }, 1: { cellWidth: "auto" }, 2: { cellWidth: 68, halign: "center" } },
+        head: [["#", "Question to Ask Before Signing", "Status"]],
+        body: chkItems.map(function(c) { return [String(c.num), c.question, c.status]; })
+      });
+      const afterChkY = doc.lastAutoTable.finalY + 18;
+      doc.setFillColor(255, 251, 235); doc.setDrawColor(252, 211, 77);
+      doc.roundedRect(36, afterChkY, pageW - 72, 185, 6, 6, "FD");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.setTextColor(15, 38, 61);
+      doc.text("IMPORTANT: US NET METERING & EXPORT RATE ADVISORY", 48, afterChkY + 18);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.3); doc.setTextColor(30, 41, 59);
+      const discLines = doc.splitTextToSize(
+        "IMPORTANT: Savings assume 1-to-1 net metering / full bill offset. This still applies in ~20 states (e.g. Florida, New Jersey, Colorado, New York).\n\n" +
+        "In net-billing states, exports earn much less: California (NEM 3.0) ~4-8c, Arizona ~5.5c, Hawaii ~10-12c, Nevada ~4-7c, Utah ~4-5c, Illinois (supply-only) ~6-8c, Idaho ~4.3c. In these states, actual savings may be 15-30% lower unless you self-consume most power or add a battery.\n\n" +
+        "Texas has no statewide rule - check your retail buyback plan. Alabama / Tennessee pay avoided-cost only (~2-4c). Always verify your utility's export rate before signing.\n\n" +
+        "PVWatts note: Regional sun-hour figures are estimates only. For a ZIP-code-specific estimate, visit https://pvwatts.nrel.gov.\n" +
+        "Rates verified: Dec 2026",
+        pageW - 96
+      );
+      doc.text(discLines, 48, afterChkY + 34);
+      doc.save("Solar_Size_Calculator_v6.2_Report.pdf");
+    }
+
+    // Init: checklist first, then restore saved values, then calculate
+    const _saved = loadFromStorage();
+    initChecklist(_saved);
+    if (_saved) {
+      // Re-apply preset banner if a preset was saved
+      if (document.getElementById("statePreset").value) applyStatePreset();
+    }
+    recalculate();
+  </script>
+</body>
+</html>
